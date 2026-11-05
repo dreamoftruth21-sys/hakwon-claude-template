@@ -38,7 +38,7 @@ if ($Check) {
     foreach ($k in $need.Keys) { Write-Output ("{0}: {1}" -f $k, $(if ($need[$k]) { '없음' } else { '있음' })) }
     $py = PyCmd
     if ($py) {
-        & $py -c "import importlib.util as u; m=['fitz','playwright','pdfplumber','openpyxl','docx','olefile','sympy']; print('Python 모듈 없음: ' + (', '.join(x for x in m if not u.find_spec(x)) or '없음'))"
+        & $py -c "import importlib.util as u; m=['fitz','playwright','pdfplumber','openpyxl','docx','olefile','sympy','segno']; print('Python 모듈 없음: ' + (', '.join(x for x in m if not u.find_spec(x)) or '없음'))"
     }
     Write-Output ("clasp: {0}" -f $(if (Has 'clasp') { '있음' } else { '없음' }))
     if (Has 'npm') { Write-Output ("katex: {0}" -f $(if (Test-Path (Join-Path (& npm root -g).Trim() 'katex\dist\katex.min.css')) { '있음' } else { '없음' })) }
@@ -67,7 +67,7 @@ $result['LibreOffice'] = $(if ($need['LibreOffice']) { '따로 (리브레오피�
 $py = PyCmd
 if ($py) {
     Write-Output '[Python 모듈] 설치합니다'
-    & $py -m pip install --quiet --disable-pip-version-check pymupdf playwright pdfplumber openpyxl python-docx olefile sympy | Out-Host
+    & $py -m pip install --quiet --disable-pip-version-check pymupdf playwright pdfplumber openpyxl python-docx olefile sympy segno | Out-Host
     & $py -m playwright install chromium | Out-Host
     $result['Python 모듈'] = $(if ($LASTEXITCODE -eq 0) { '설치함' } else { '실패' })
 } else { $result['Python 모듈'] = '건너뜀 (Python 없음)' }

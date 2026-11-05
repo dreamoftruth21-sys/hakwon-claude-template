@@ -114,7 +114,7 @@ _정리대기/           확인필요 · 중복 · 정리기록 (옮긴 기록 �
 
 ## 실행 환경 (Windows)
 
-- Python: `py` — pymupdf · playwright(chromium) · pdfplumber · openpyxl · python-docx · olefile · sympy(수학 검산)
+- Python: `py` — pymupdf · playwright(chromium) · pdfplumber · openpyxl · python-docx · olefile · sympy(수학 검산) · segno(QR)
 - Node: `node` + 전역 `docx` · `katex`(수학 수식) (NODE_PATH) · 온라인 채점 배포 도구 `clasp`
 - LibreOffice: `"C:\Program Files\LibreOffice\program\soffice.com"` — 단어 시험지 DOCX → PDF
 - 설치는 `처음시작` 스킬 0단계가 한다

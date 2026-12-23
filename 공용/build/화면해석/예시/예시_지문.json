@@ -1,0 +1,27 @@
+{
+ "반": "예시반",
+ "제목": "예시 지문 · 이름을 잊는 이유",
+ "부제": "화면 해석 예시",
+ "출처": "이 템플릿을 위해 새로 쓴 지문",
+ "흐름": [
+  {"이름": "도입", "문장": "01", "글": "우리는 <b>방금 들은 이름</b>을 금방 잊는다."},
+  {"이름": "근거", "문장": "02 In fact · 03", "글": "이름에는 뜻이 없어 다른 기억과 <b>연결되지 않는다.</b>"},
+  {"이름": "결론", "문장": "04 Therefore", "글": "이름을 <b>그림과 연결하면</b> 오래 기억한다."}
+ ],
+ "주제": "이름을 잘 잊는 이유와 오래 기억하는 방법",
+ "문장": [
+  {"en": "[S:Many] of us [V(3형식):forget] the [O:{{name=이름}}] (( of a new person )) / ((전치사구| within a few seconds )).",
+   "ko": "우리 가운데 많은 사람이 새로 만난 사람의 이름을 몇 초 안에 잊는다.",
+   "pts": ["<b>within</b> + 시간 : ~ 안에"]},
+  {"en": "[[In fact]], / a [S(단수):name] [V(3형식):carries] little [O:{{meaning=의미}}], / so our [S1:brain] [V1(3형식):has] [O1:nothing] / ((형용사적 용법| @1 to connect [=a name:it] with )).",
+   "ko": "사실 이름에는 의미가 거의 없어서, 우리 뇌에는 이름을 연결할 것이 아무것도 없다.",
+   "pts": ["@1 <b>to부정사의 형용사적 용법</b> : nothing을 수식 · connect it with nothing의 관계이므로 끝에 전치사 with를 쓴다", "<b>little</b> + 셀 수 없는 명사 : 거의 없는"]},
+  {"en": "((전치사구| On the other hand )), / a [S:job] [V(4형식):gives] our [IO:brain] many [DO:{{images=모습}}] / <<관계사절| @1[S1:[접:that]] [V1(5형식):help] [O1:us] @2[OC1:remember the person] >>.",
+   "앞": "In fact, a name carries little meaning, so our brain has nothing to connect it with.",
+   "ko": "반면에 직업은 우리가 그 사람을 기억하도록 도와주는 많은 모습을 뇌에 준다.",
+   "pts": ["@1 <b>주격 관계대명사 that</b> : 선행사는 many images", "@2 <b>help</b> + 목적어 + 동사원형(목적격 보어)"]},
+  {"tag": "주제문", "en": "[[Therefore]], / <<부사절| [접:if] [S1:you] [V1(3형식):connect] a [O1:name] with a funny picture >>, / [S:you] [V(3형식):will remember] [O:[=a name:it]] / ((전치사구| for much longer )).",
+   "ko": "그러므로 이름을 재미있는 그림과 연결하면, 그 이름을 훨씬 더 오래 기억할 것이다.",
+   "pts": ["<b>조건의 부사절</b> : 미래의 일도 현재 시제(connect)로 쓴다", "<b>much</b> + 비교급 : 훨씬 더 ~"]}
+ ]
+}

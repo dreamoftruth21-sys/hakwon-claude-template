@@ -7,10 +7,13 @@
 |---|---|---|
 | 실전 모의고사 (5지선다 학교 규격) | `py 공용/build/모의고사/build.py <data.json> [--out 폴더]` | `모의고사/README.md` |
 | 수학 시험지 (선택형 · 단답형 · 서술형, 수식 KaTeX · 그림 계산 · sympy 검산) | `py 공용/build/수학/build.py <data.json> [--out 폴더]` | `수학/README.md` |
+| 수업 화면용 본문 해석 (한 화면 한 문장, HTML) | `py 공용/build/화면해석/build.py <data.json> [--out html]` → `chk.py <html>` | `화면해석/README.md` · `본문해석` 스킬 |
 | 단어장 | `py 공용/build/단어장/build.py <data.json> [--out 폴더]` | `단어장/README.md` |
 | 학평 변형문제집 재조판 | `py 공용/build/변형문제/재조판.py <data.json> [--out 폴더]` | `변형문제/README.md` |
 | 내신기출·변형문제 지문 지우기(✕)·뽑기 | `py 공용/build/변형문제/기출가공.py <data.json> [--out 폴더]` | `변형문제/README.md` |
 | 단어 시험지 | `node 공용/build/단어시험지/build.js <data.json> [--out 폴더]` | `단어시험지/README.md` |
+| 단어 학습 앱 (링크로 여는 웹앱) | `py 공용/build/단어학습/scripts/설치.py 확인 · 만들기 · 편집기 · 올리기` | `단어학습` 스킬 |
+| 설명 문구 용어 검사 (영어) | `py -X utf8 공용/build/용어집/검사.py <파일 …>` | `공용/규칙/용어집.md` |
 | 어법 핵심 정리 (범위 원문 예문만, 2쪽) | `py 공용/build/어법핵심/build.py <data.json> [--out 폴더]` | `어법핵심/README.md` |
 | 교재 PDF에서 수업·숙제·답지 쪽 뽑기 (인쇄 쪽 번호로) | `py 공용/build/쪽뽑기/extract.py <교재키> <쪽> <저장경로>` · `<jobs.json>` · `--list` | `쪽뽑기/README.md` |
 | 수업 계획표 (진도를 한눈에, A4 가로 1쪽) | `py 공용/build/수업계획/build.py <계획.json> [--today 날짜] [--out 폴더]` | `수업계획/README.md` · `수업계획` 스킬 |
@@ -19,7 +22,7 @@
 | 시험 결과 피드백 (학부모용 한 쪽 · 학생용 오답 해설) | `py 공용/build/피드백/부모용.py <content.json>` · `py 공용/build/피드백/학생용.py <학생.json>` | `피드백/README.md` · `내신피드백` 스킬 |
 
 - `학교/<학교>.json` — 학교 규격 (`exam` 모의고사 · `math_exam` 수학 시험지 · `wordlist` 단어장 · `vocab_test` 단어시험지). 처음에는 `_예시.json` 뿐이다 — 반을 만들 때 `시험지분석` 스킬이 그 학교 기출로 `<학교>.json` 을 쓴다
-- `core/` — 공통 모듈: `text`(정규화·선택지 회전) · `checks`(결함 모음·멘트·"자리"·정답 분포·3-gram·PDF 실물) · `render`(HTML→PDF, 점검 통과 후에만 저장) · `sources`(학평 원문·PDF·원본 텍스트)
+- `core/` — 공통 모듈: `text`(정규화·선택지 회전) · `checks`(결함 모음·멘트·"자리"·정답 분포·정답 배열 `answer_pattern` — 직접 짠 빌더도 반드시 부른다·3-gram·PDF 실물) · `render`(HTML→PDF, 점검 통과 후에만 저장) · `sources`(학평 원문·PDF·원본 텍스트)
 - 학평 원문: `공용/교재/모의고사/_데이터/고1_bynum.json` · `고2_bynum.json` — 한 벌뿐이다 (반 폴더 사본은 2026-09-18 정리)
 - 각 빌더 `예시/` 의 data.json 은 옛 스크립트 산출물과 쪽별 텍스트가 같은 것을 확인한 것이다 (2026-09-18)
 

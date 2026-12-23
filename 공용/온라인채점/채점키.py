@@ -20,11 +20,12 @@ CIRCLED = "①②③④⑤"
 # 순서가 중요하다: 요약 문항 발문에 "빈칸"이 들어 있다.
 TYPES = [
     ("요약", "요약"), ("영작", "영작"), ("영작", "영어로"), ("영영 풀이", "영영"),
-    ("어법", "어법상"), ("어법", "용법"), ("어휘", "낱말의 쓰임"), ("어휘", "단어의 쓰임"), ("지칭", "가리키는"),
+    ("어법", "어법상"), ("어법", "어법에 맞는"), ("어법", "어법도"), ("어법", "용법"),
+    ("어휘", "낱말의 쓰임"), ("어휘", "단어의 쓰임"), ("어휘", "부분의 쓰임"), ("어휘", "바꿔 쓸 수 있는 말"), ("지칭", "가리키는"),
     ("무관한 문장", "관계 없는"), ("순서", "순서"), ("삽입", "들어가기"), ("삽입", "들어갈 위치"),
     ("사례", "사례"), ("사례", "예시"),
-    ("내용 이해", "답할 수 없는"), ("내용 이해", "답을 찾을 수 없는"), ("내용 이해", "잘못 이해"), ("내용 이해", "설명으로"),
-    ("함축 의미", "의미하는 바"), ("목적", "목적"), ("주제", "주제"), ("제목", "제목"),
+    ("내용 이해", "답할 수 없는"), ("내용 이해", "답할 수 있는"), ("내용 이해", "답을 찾을 수 없는"), ("내용 이해", "잘못 이해"), ("내용 이해", "설명으로"),
+    ("함축 의미", "의미하는 바"), ("함축 의미", "의도"), ("목적", "목적"), ("주제", "주제"), ("제목", "제목"),
     ("요지", "요지"), ("내용 일치", "일치"), ("빈칸", "빈칸"),
 ]
 
@@ -59,8 +60,13 @@ def students(school):
     return names
 
 
-def printed_key(school, name):
+def printed_key(school, name, profile=None):
     hits = list((ROOT / school).rglob(f"배부/{name}_답지.pdf"))
+    prof = ROOT / "공용" / "build" / "학교" / f"{profile}.json"
+    if not hits and profile and prof.exists():   # 학교 규격의 답지 이름 (예: 답지 이름이 _정답해설)
+        suf = json.loads(prof.read_text(encoding="utf-8")).get("exam", {}).get("answer_suffix")
+        if suf:
+            hits = list((ROOT / school).rglob(f"배부/{name}{suf}.pdf"))
     if not hits:
         raise SystemExit(f"답지 PDF 없음: {school}/**/배부/{name}_답지.pdf")
     import pymupdf
@@ -219,7 +225,7 @@ def main():
                       source(q.get("passage"), d.get("passages", {}).get(q.get("passage"))),
                       **(math_written_item(q) if math else written_item(q))})
 
-    printed, pdf = printed_key(school, d["name"])
+    printed, pdf = printed_key(school, d["name"], d.get("school"))
     diff = [it["n"] for it in items if it["mode"] == "choice" and printed.get(it["n"]) != it["ans"]]
     if len(printed) != len(qs) or diff:
         raise SystemExit(f"답지 PDF와 정답이 다름: {diff or '문항 수 불일치'} ({pdf.name})")

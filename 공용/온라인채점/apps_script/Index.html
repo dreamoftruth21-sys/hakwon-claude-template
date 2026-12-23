@@ -399,6 +399,20 @@ function writtenRow(it, i, first) {
 
 var checking = false;   // 이름을 고른 뒤 제출 기록을 확인하는 동안에는 제출 버튼을 막는다
 
+/** 서버가 무효 처리한 첫 제출의 답을 채운다 — 빈칸으로 버려진 문항만 다시 고르면 된다 (2026-11-04) */
+function applyPrefill(p) {
+  (p.ans || []).forEach(function (v, i) { if (!isEmpty(v) && isEmpty(ans[i]) && setters[i]) setters[i](v); });
+  (p.guess || []).forEach(function (g, i) { if (g && setters[i] && setters[i].guess) setters[i].guess(true); });
+  var box = document.getElementById('restored');
+  if (box) {
+    box.className = 'restored';
+    box.textContent = '';
+    box.appendChild(el('span', {text:'처음 낸 답을 불러왔다. ' + ((p.blanks || []).length
+      ? '채점이 안 된 ' + p.blanks.join(', ') + '번만 다시 고른 뒤 제출한다.' : '확인한 뒤 다시 제출한다.')}));
+  }
+  save();
+}
+
 /** 이름을 고르면 이미 낸 시험인지 서버에 묻고, 냈으면 그때의 결과 화면을 보여 준다 */
 function checkName() {
   var name = document.getElementById('name').value;
@@ -409,6 +423,7 @@ function checkName() {
       checking = false;
       if (r && r.closed) { clearSaved(); show(r); }
       else if (r && r.already && document.getElementById('name') && document.getElementById('name').value === name) { clearSaved(); show(r); }
+      else if (r && r.prefill && document.getElementById('name') && document.getElementById('name').value === name) { applyPrefill(r.prefill); refresh(); }
       else if (document.getElementById('name')) refresh();
     })
     .withFailureHandler(function () { checking = false; if (document.getElementById('name')) refresh(); })

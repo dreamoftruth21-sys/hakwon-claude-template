@@ -45,7 +45,7 @@ table.g th{font-size:12px;color:#4a5465;text-align:left;padding:0 4px}
 td.wk{width:62px;font-size:12px;font-weight:700;color:#1e3a5f;vertical-align:middle}
 td.wk small{display:block;font-weight:400;color:#4a5465;font-size:11px}
 td.cell{padding:0;vertical-align:top}
-.c{border-radius:6px;padding:4px 8px;border:1px solid #c9d2df;border-left-width:5px}
+.c{border-radius:6px;padding:6px 9px;border:1px solid #c9d2df;border-left-width:5px}
 .c+.c{margin-top:3px}
 .c.done{opacity:.5}
 .c.next{outline:2.5px solid #1e3a5f;outline-offset:-1px}
@@ -57,7 +57,9 @@ td.cell{padding:0;vertical-align:top}
 .pill{display:inline-block;font-size:10px;font-weight:700;border-radius:8px;padding:0 6px;margin-left:5px;vertical-align:1px}
 .pill.done{background:#e2e8f0;color:#334155}.pill.next{background:#1e3a5f;color:#fff}.pill.miss{background:#dc2626;color:#fff}
 .p{font-size:12.5px;font-weight:600}
-.v{font-size:11px;color:#3d4655}
+.v{font-size:11px;color:#3d4655;line-height:1.45}
+.v.hw{color:#7a3d00;margin-top:1px}
+.v.ex{color:#a3123a;font-weight:600;margin-top:1px}
 .m{font-style:italic}
 .ck{color:#b42318;font-weight:700}
 .bot{display:flex;gap:8px;margin-top:8px}
@@ -189,7 +191,9 @@ def main():
             if not r.get("진도"):
                 bad.append(f"{where} — 진도가 비었다")
             elif len(r["진도"]) > LONG:
-                warn.append(f"{where} — 진도가 길다 ({len(r['진도'])}자). 한 줄로 줄인다 — 쪽·숙제는 수업안 몫")
+                warn.append(f"{where} — 진도가 길다 ({len(r['진도'])}자). 한 줄로 줄인다 — 쪽 번호 · 할 일은 숙제 줄로")
+            if not r.get("숙제") and not r.get("끝"):
+                warn.append(f"{where} — 숙제가 없다. 회차마다 넣는다 (없는 날이면 '숙제': '없음')")
             for d in dates:
                 h = holiday(d, extra_off)
                 if h:
@@ -268,13 +272,17 @@ def main():
              f"<div class='p'><span class='d'>{when}</span>{html.escape(x['진도'])}{pill}</div>")
         sub = []
         if x.get("단어"):
-            sub.append(f"<span>단어 {html.escape(x['단어'])}</span>")
+            sub.append(f"<span>{html.escape(J.get('단어_이름', '단어'))} {html.escape(x['단어'])}</span>")
         if x.get("메모"):
             sub.append(f"<span class='m'>{html.escape(x['메모'])}</span>")
         if x.get("확인"):
             sub.append(f"<span class='ck'>⚠ {html.escape(x['확인'])}</span>")
         if sub:
             h += "<div class='v'>" + " · ".join(sub) + "</div>"
+        if x.get("숙제"):   # 회차마다 넣는다 — 교재 쪽 번호까지 (2026-10-22 전 반)
+            h += f"<div class='v hw'>숙제 {html.escape(x['숙제'])}</div>"
+        if x.get("예고"):   # 선택 — 다음 시험 예고 (예: 금요일에 볼 시험을 그 전 수업 칸에)
+            h += f"<div class='v ex'>{html.escape(J.get('예고_이름', '다음 시험'))} {html.escape(x['예고'])}</div>"
         return h + "</div>"
 
     trs = []
@@ -320,16 +328,20 @@ def main():
         b = p.chromium.launch()
         pg = b.new_page()
         pg.goto(tmp_html.as_uri())
-        for attempt in range(2):
-            pg.pdf(path=str(tmp_pdf), format="A4", landscape=True, print_background=True,
+        scale = 1.0
+        for attempt in range(6):   # 1) 그대로 2) 촘촘하게 3~) 촘촘하게 + 축소 (숙제 줄을 넣으면 길어진다)
+            pg.pdf(path=str(tmp_pdf), format="A4", landscape=True, print_background=True, scale=scale,
                    display_header_footer=True, header_template="<div></div>", footer_template=foot,
                    margin={"top": "8mm", "bottom": "11mm", "left": "9mm", "right": "9mm"})
             with pymupdf.open(tmp_pdf) as d:
                 pages = d.page_count
-            if pages == 1 or attempt == 1:
+            if pages == 1 or attempt == 5:
                 break
-            pg.evaluate("document.body.classList.add('compact')")
-            compact = True
+            if not compact:
+                pg.evaluate("document.body.classList.add('compact')")
+                compact = True
+            else:
+                scale = round(scale - 0.05, 2)
         b.close()
     tmp_html.unlink()
 

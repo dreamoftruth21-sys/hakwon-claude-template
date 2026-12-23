@@ -316,7 +316,12 @@ def page_html(Q, d, prof, answers=False):
     b.append('<div class="foot">%s</div>' % " · ".join(x for x in (d["footer"], d["brand"]) if x))
     if answers:
         b.append('<div class="pb"></div><h2>정답 및 해설</h2>')
-        b.append('<div class="lg">배점 표시 &nbsp;%s</div>' % prof["legend"])
+        lg = prof["legend"]
+        if d.get("profile_override"):           # 학생별로 문항 수가 다른 시험(약점 확인 시험) — 학교 규격 대신 이 시험의 배점별 문항 수 (2026-11-07)
+            cnt = collections.Counter(T.fmt_pt(q["pt"]) for q in QC)
+            lg = re.sub(r"(\d+(?:\.\d+)?)점 \((\d+)문항 · [\d.]+점\)",
+                        lambda m: "%s점 (%d문항 · %s점)" % (m.group(1), cnt.get(m.group(1), 0), T.fmt_pt(cnt.get(m.group(1), 0) * float(m.group(1)))), lg)
+        b.append('<div class="lg">배점 표시 &nbsp;%s</div>' % lg)
         QC = [q for q in Q if is_choice(q)]
         half = (len(QC) + 1) // 2
         for rows in (QC[:half], QC[half:]):

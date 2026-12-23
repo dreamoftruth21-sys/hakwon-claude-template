@@ -244,7 +244,8 @@ TYPES.dialog_choice5 = {
       const [pre, post] = x.ctx.split(/_{4,}/);
       out.push(new Paragraph({ spacing: { before: i === 0 ? 110 : (p.gap || 200), after: 40 }, indent: { left: 340, hanging: 340 },
         children: [T(String(start + i) + ".  ", { size: 18 }), T(pre, { size: 18 }),
-                   T("                    ", { size: 18, u: true }), T(post, { size: 18 })] }));
+                   // 빈칸은 밑줄 문자로 — 공백에 밑줄을 걸면 줄 끝 빈칸(B: ____ 로 끝나는 대화)이 LibreOffice에서 사라진다 (2026-11-06)
+                   T(" ______________ ", { size: 18 }), T(post, { size: 18 })] }));
       out.push(new Paragraph({ spacing: { before: 0, after: 60, line: 250 }, indent: { left: 340 }, children:
         x.options.flatMap((o, j) => { const hit = ans && j === x.answer;
           // 선택지 하나는 줄 중간에서 끊기지 않게 — 안쪽 공백을 줄바꿈 없는 공백으로
@@ -440,7 +441,8 @@ TYPES.fill_blank = {
     p.items.forEach(x => {
       if (!p.box.includes(x.base)) fail(L, "정답이 보기에 없음: " + x.base);
       if (!/[.?!]$/.test(x.post.trim())) fail(L, "문장 마침표 누락: " + x.post);
-      if (!x.form.toLowerCase().startsWith(x.base.slice(0, 4).toLowerCase())) fail(L, `변형형이 보기 단어와 다름: ${x.base} → ${x.form}`);
+      // glue → gluing 처럼 끝 e 가 떨어지는 형태도 받는다
+      if (!x.form.toLowerCase().startsWith(x.base.replace(/e$/i, "").slice(0, 4).toLowerCase())) fail(L,`변형형이 보기 단어와 다름: ${x.base} → ${x.form}`);
     });
     if (new Set(p.box).size !== p.box.length) fail(L, "보기 중복");
     if (p.reuse_box) {   // 같은 보기를 여러 번 쓰는 구별 문항 (worth / value / valuable)

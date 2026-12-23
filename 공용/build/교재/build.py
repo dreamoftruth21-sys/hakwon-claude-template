@@ -22,6 +22,8 @@ ENGINE = pathlib.Path(__file__).resolve().parent
 ROOT = ENGINE.parents[2]                                         # 학원 폴더
 sys.path.insert(0, str(ENGINE))
 import render, 원본정답
+sys.path.insert(0, str(ENGINE.parent))
+from core import brand                                           # 학원 로고 (공용/로고/머리로고.png)
 
 NUM = re.compile(r"^-?\s*\d{1,3}\s*-?$")
 NAVY, ORANGE = "#233a5e", "#f2a33a"
@@ -67,6 +69,7 @@ class Book:
         for cmd in self.c.get("prep", []): self.run(cmd)
         files = sorted(str(p) for g in self.c.get("data", []) for p in self.work.glob(g))
         if files: render.run(self.c, self.parts, files)
+        for cmd in self.c.get("after_render", []): self.run(cmd)    # 조판한 _parts 에 덧붙일 것 (온라인 채점 QR 등)
 
     # ---------- 쪽 ----------
     def srcs(self, item):
@@ -129,14 +132,18 @@ class Book:
             rows = []
             seq.append(("div", st["label"])); seq.append(("blank",))
             for it in st["items"]:
+                if it.get("odd") and len(seq) % 2 == 1: seq.append(("blank",))   # 홀수 쪽(앞면)에서 시작 — 시험지 2 · 3쪽이 펼침면에 오게
                 srcs = self.srcs(it); s = len(seq) + 1; n = self.count(srcs)
                 seq += [("body",)] * n
                 rows.append((it["title"], it.get("sub", ""), rng(s, s + n - 1))); pages[it["key"]] = rng(s, s + n - 1)
                 pages.update(self.splits(it, srcs, s, n))
             toc.append((st, dv, rows))
+        arows = []
+        if not self.c.get("answers"):                           # 정답이 없는 책 (공부 자료 — 11/10): 「정답과 해설」 부분을 만들지 않는다
+            pages["전체"] = str(len(seq))
+            return seq, toc, None, arows, pages
         pad(); adv = len(seq) + 1
         seq.append(("div", "답")); seq.append(("blank",))
-        arows = []
         for grp in self.c["answers"]:
             for it in grp["items"]:
                 s = len(seq) + 1; n = self.count(self.srcs(it))
@@ -171,6 +178,7 @@ class Book:
                 for r in old_number(pg):
                     pg.draw_rect(r + (-2, -2, 2, 2), color=None, fill=(1, 1, 1), overlay=True)
                 if hid: log.append(f"{s}:{p}")
+                if info.get("recolor"): recolor(out, pg, info["recolor"])
                 if answer and clean:
                     log.append(f"정답 {s}:{p} 지움 {원본정답.clean(pg, info['kind'], p, clean, d, info['answer_from'])}")
 
@@ -182,15 +190,15 @@ class Book:
         for st, dv, items in toc:
             rows.append(("g", st["toc"], "", dv))
             rows += [("i", t, s, p) for t, s, p in items]
-        rows.append(("g", "정답과 해설", "", adv))
-        for st in self.c["stages"]:                                  # 정답은 단계마다 한 줄 (차례가 한 쪽에 들어가게)
+        if adv: rows.append(("g", "정답과 해설", "", adv))
+        for st in self.c["stages"]:                                 # 정답은 단계마다 한 줄 (차례가 한 쪽에 들어가게)
             ps = [p for l, t, p in arows if l == st["label"]]
             if not ps: continue
             a, z = ps[0].split('~')[0], ps[-1].split('~')[-1]
             rows.append(("i", f"{st['short']} 정답", " · ".join(t.split(' — ')[0] for l, t, p in arows if l == st["label"]), rng(int(a), int(z))))
         self.parts.mkdir(exist_ok=True)
         docs = {"cover": html_pdf(self.cover_html(), self.parts / "_cover.pdf")}
-        for tight in (0, 1, 2):                                    # 줄이 많으면 줄 간격을 좁혀 한 쪽에 맞춘다
+        for tight in (0, 1, 2, 3):                                 # 줄이 많으면 줄 간격을 좁혀 한 쪽에 맞춘다 (3 = 지문별로 묶은 교재처럼 줄이 아주 많을 때, 11/5)
             docs["toc"] = html_pdf(toc_html(rows, tight), self.parts / "_toc.pdf")
             lastb = max(b[3] for b in docs["toc"][0].get_text("blocks"))
             if docs["toc"].page_count == 1 and lastb < 800: break
@@ -200,7 +208,7 @@ class Book:
         for st, dv, items in toc:
             dvd[st["label"]] = html_pdf(self.divider_html(st["label"], st["name"], st.get("desc", ""), items, tight=len(items) > 10), self.parts / f"_div_{dv}.pdf")   # 항목이 많으면 촘촘하게
         ans_items = [(self.stage[l]["short"], t, p) for l, t, p in arows]
-        dvd["답"] = html_pdf(self.divider_html("✔", "정답과 해설", "", ans_items, tight=True), self.parts / "_div_ans.pdf")
+        if adv: dvd["답"] = html_pdf(self.divider_html("✔", "정답과 해설", "", ans_items, tight=True), self.parts / "_div_ans.pdf")
         for k, d in dvd.items():                                   # 속표지 표가 쪽 아래로 넘치지 않게
             lastb = max(bl[3] for bl in d[0].get_text("blocks"))
             assert d.page_count == 1 and lastb < 805, f"속표지 {k} 넘침 (y={lastb:.0f})"
@@ -227,13 +235,15 @@ class Book:
             pg.insert_text((x, y), s, fontname="helv", fontsize=8.5, color=(.25, .25, .3))
         self.out.parent.mkdir(parents=True, exist_ok=True)
         out.save(self.out, garbage=4, deflate=True)
-        a = pymupdf.open(); a.insert_pdf(out, from_page=adv - 1, to_page=total - 1); a.save(self.out_a, garbage=4, deflate=True)
+        if adv:
+            a = pymupdf.open(); a.insert_pdf(out, from_page=adv - 1, to_page=total - 1); a.save(self.out_a, garbage=4, deflate=True)
         (self.parts / ("쪽.json" if self.cf.stem == "교재" else f"쪽_{self.cf.stem}.json")).write_text(json.dumps(pages, ensure_ascii=False, indent=1), encoding="utf-8")
-        print(f"saved {self.out.name}  {total}쪽 · 정답과 해설 {adv}~{total}쪽  지움: {log}")
+        print(f"saved {self.out.name}  {total}쪽 · 정답과 해설 {f'{adv}~{total}쪽' if adv else '없음'}  지움: {log}")
         for st, dv, items in toc:
             print(f"   {dv:>4}  [{st['short']}]"); [print(f"   {p:>8}  {t}") for t, s, p in items]
-        print(f"   {adv:>4}  [정답과 해설]"); [print(f"   {p:>8}  {self.stage[l]['short']} — {t}") for l, t, p in arows]
-        print(f"saved {self.out_a.name}  ({total - adv + 1}쪽 — 책의 {adv}~{total}쪽)")
+        if adv:
+            print(f"   {adv:>4}  [정답과 해설]"); [print(f"   {p:>8}  {self.stage[l]['short']} — {t}") for l, t, p in arows]
+            print(f"saved {self.out_a.name}  ({total - adv + 1}쪽 — 책의 {adv}~{total}쪽)")
         return pages
 
     # ---------- 수업계획 문서 ----------
@@ -254,10 +264,15 @@ class Book:
     # ---------- HTML ----------
     def cover_html(self):
         cv = self.c["cover"]
-        flow = "".join(f"<div><b>{html.escape(st['label'])}</b>{html.escape(st['name'])}</div>" for st in self.c["stages"]) + "<div><b>✔</b>정답과 해설</div>"
+        flow = "".join(f"<div><b>{html.escape(st['label'])}</b>{html.escape(st['name'])}</div>" for st in self.c["stages"]) + ("<div><b>✔</b>정답과 해설</div>" if self.c.get("answers") else "")
         b1, b2 = cv["brand"]
-        return (BASE + f"""<div class='pg cv'>
-<div class='top'><div class='brand'>{html.escape(b1)} <span>{html.escape(b2)}</span></div><div class='sch'>{'<br>'.join(html.escape(x) for x in cv['school'])}</div></div>
+        logo = brand._uri(brand.HEADER) if cv.get("logo", True) and brand.HEADER.exists() else ""   # 학원 로고 — 표지 왼쪽 위 (11/6 강사)
+        logo = f"<img class='lg' src='{logo}'>" if logo else ""
+        c, a = cv.get("color", NAVY), cv.get("accent", ORANGE)              # 권마다 표지 색을 달리한다 (11/6 강사 — 다른 책과 헷갈림)
+        tint = (f"<style>.cv .band{{background:{c}}}.cv .top{{border-bottom-color:{c}}}.cv .brand,.cv .flow div{{color:{c};border-color:{c}}}"
+                f".cv .band .o{{background:{a}}}.cv .ey,.cv .flow div b,.cv .brand span{{color:{a}}}</style>")
+        return (BASE + tint + f"""<div class='pg cv'>
+<div class='top'><div class='brand'>{logo}{html.escape(b1)} <span>{html.escape(b2)}</span></div><div class='sch'>{'<br>'.join(html.escape(x) for x in cv['school'])}</div></div>
 <div class='band'><div class='o'></div></div>
 <div class='ey'>{html.escape(cv['eyebrow'])}</div>
 <div class='tt'>{html.escape(cv['title'])}</div>
@@ -285,6 +300,21 @@ def old_number(pg):
     return out
 
 
+def recolor(doc, pg, pairs):
+    """원본 쪽의 채우기 색을 바꿔치기 — 옅은 하이라이트가 흑백 인쇄에서 사라지지 않게 (11/6 강사).
+    pairs = [[[r, g, b], [r, g, b]], …] (0~1). 내용 흐름의 'r g b rg' 를 소수 셋째 자리로 맞춰 찾는다."""
+    rx = re.compile(rb"(-?\d*\.?\d+) (-?\d*\.?\d+) (-?\d*\.?\d+) (rg|sc|scn)\b")
+    def sub(m):
+        v = [float(x) for x in m.groups()[:3]]
+        for a, b in pairs:
+            if all(abs(x - y) < 0.004 for x, y in zip(v, a)):
+                return b"%.4f %.4f %.4f " % tuple(b) + m.group(4)
+        return m.group(0)
+    for x in pg.get_contents():
+        s = doc.xref_stream(x); n = rx.sub(sub, s)
+        if n != s: doc.update_stream(x, n)
+
+
 def rng(a, b):
     return f"{a}~{b}" if b > a else f"{a}"
 
@@ -305,7 +335,7 @@ body{{margin:0;font-family:'Malgun Gothic',sans-serif;color:#1f2633;-webkit-prin
 .small{{font-size:8.4pt;color:#6b7486}}
 /* 표지 */
 .cv .top{{position:absolute;left:24mm;right:24mm;top:30mm;display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.4pt solid {NAVY};padding-bottom:2.5mm}}
-.cv .brand{{font-size:15pt;font-weight:800;color:{NAVY}}}.cv .brand span{{color:{ORANGE}}}
+.cv .brand{{font-size:15pt;font-weight:800;color:{NAVY};display:flex;align-items:flex-end;gap:3mm}}.cv .brand .lg{{height:11mm;margin-right:1mm}}.cv .brand span{{color:{ORANGE}}}
 .cv .sch{{font-size:10.5pt;color:#4a5465;text-align:right;line-height:1.5}}
 .cv .band{{position:absolute;left:0;right:0;top:78mm;height:96mm;background:{NAVY}}}
 .cv .band .o{{position:absolute;left:0;right:0;bottom:0;height:3mm;background:{ORANGE}}}
@@ -347,7 +377,8 @@ def toc_html(rows, tight=0):
         else:
             tr += f"<tr><td class='t'>{html.escape(a)}</td><td class='s'>{html.escape(b)}</td><td class='p'>{c}</td></tr>"
     pad = ["", ".tc td{padding:.75mm 2mm}.tc td.g{padding:2mm 0 .4mm}.tc h1{margin-top:12mm}",
-           ".tc td{padding:.5mm 2mm;font-size:8.8pt}.tc td.g{padding:1.6mm 0 .3mm}.tc h1{margin-top:10mm}"][tight]
+           ".tc td{padding:.5mm 2mm;font-size:8.8pt}.tc td.g{padding:1.6mm 0 .3mm}.tc h1{margin-top:10mm}",
+           ".tc td{padding:.3mm 2mm;font-size:8.6pt;line-height:1.35}.tc td.g{padding:1.2mm 0 .2mm;font-size:9.6pt}.tc h1{margin:8mm 20mm 1mm}"][tight]
     return BASE.replace("</style>", pad + "</style>") + f"<div class='pg tc'><h1>차례</h1><table>{tr}</table></div></body>"
 
 

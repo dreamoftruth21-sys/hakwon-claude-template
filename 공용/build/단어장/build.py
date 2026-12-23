@@ -145,7 +145,14 @@ def check_grounding(rep, d):
     for s in d["sections"]:
         if s.get("source_page"):
             continue
-        body = set(re.findall(r"[a-z]+", texts[s.get("src", s["key"])].lower()))
+        text = texts[s.get("src", s["key"])]
+        if s.get("also_text"):                  # 학평 밖 원문(원출처 앞뒤 문단 등) — 학원 폴더 기준 경로의 텍스트 파일
+            p = S.path(s["also_text"])
+            if not p.exists():
+                rep.add("원본", "%s번 also_text 파일 없음: %s" % (s["key"], s["also_text"]))
+            else:
+                text += " " + p.read_text(encoding="utf-8")
+        body = set(re.findall(r"[a-z]+", text.lower()))
         for i in s["items"]:
             w = i["w"]
             ok = T.phrase_in_text(w, body) if is_phrase(w) else T.word_in_text(w, body)
@@ -158,6 +165,8 @@ def css(d):
     no, w, m, extra = WIDTHS[d["layout"]][len(d["columns"])]
     cols = "col.no{width:%dmm;} col.w{width:%dmm;} col.m{width:%dmm;}" % (no, w, m)
     cols += "".join(" col.c%d{width:%dmm;}" % (k, x) for k, x in enumerate(extra))
+    if d.get("wrap_extra"):                      # 덧붙인 열(유의어 · 반의어 목록)이 길면 줄을 바꾸고, 뜻과 같이 읽히게 글자를 키운다
+        cols += " td.c{white-space:normal !important;font-size:8pt !important;color:#3a4250 !important;}"
     return CSS % {"c": d["color"], "cols": cols}
 
 

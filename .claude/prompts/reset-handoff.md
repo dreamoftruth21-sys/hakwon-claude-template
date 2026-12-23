@@ -1,5 +1,5 @@
 <!--
-언제 쓰나: 선생님이 지금까지 한 일을 따로 정리해 두고 싶다고 할 때만. 평소에는 자동 요약(.claude/settings.json 의 autoCompactWindow 20만 토큰)이 대신하므로 /clear · /compact 를 하지 않는다.
+언제 쓰나: 선생님이 지금까지 한 일을 따로 정리해 두고 싶다고 할 때만. 평소에는 자동 요약(.claude/settings.json 의 autoCompactWindow 30만 토큰)이 대신하므로 /clear · /compact 를 하지 않는다.
 순서(정리해 두고 새로 시작하고 싶을 때): ① 아래 프롬프트 복붙 → ② 나온 파일 확인 → ③ /clear → ④ 맨 아래 "새 세션 첫 메시지" 복붙
 -->
 

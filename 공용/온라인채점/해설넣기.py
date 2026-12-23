@@ -4,8 +4,8 @@
 
 해설 파일 형식 (번호는 채점키 label — "3", "서답형 2"):
 {
- "3":  {"exp": "두세 줄 해설"},
- "7":  {"exp": "...", "why": {"1": "①이 맞는 까닭 한 줄", "2": "...", "4": "...", "5": "..."}}
+ "3":  {"exp": "정답 · 근거 · 풀이 단계 · 오답 이유"},
+ "7":  {"exp": "...", "why": {"1": "①이 옳은 이유 한 줄", "2": "...", "4": "...", "5": "..."}}
 }
 - 모든 문항에 exp (맞은 문항 해설도 보여 준다 — 2026-09-30 사용자 결정)
 - why 는 어법·어휘 선택형에만, 정답을 뺀 선택지 번호 전부. 번호는 학생 시험지에 인쇄된 번호 (해설재료.py 출력 기준)
@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 KEYS, EXPS = HERE / "채점키", HERE / "해설"
 WHY_TYPES = ("어법", "어휘")
 BANNED = ["하세요", "판서", "채점하면", "학생이", "출제자", "배점"]
-EXP_MAX, WHY_MAX = 170, 90
+EXP_MAX, WHY_MAX = 450, 220   # 해설이 너무 줄면 이해가 어렵다 → 근거 · 풀이 단계 · 오답 이유까지 쓴다
 
 
 def check(key, exp):
@@ -52,6 +52,20 @@ def check(key, exp):
     return errs
 
 
+def terms(exp):
+    """용어집(공용/규칙/용어집.md)에서 쓰지 않기로 한 말 — 막지 않고 알려만 준다"""
+    try:
+        sys.path.insert(0, str(HERE.parent / "build" / "용어집"))
+        from 검사 import 찾기
+    except Exception:
+        return []
+    out = []
+    for lab, e in exp.items():
+        for t in [str(e.get("exp", ""))] + [str(v) for v in (e.get("why") or {}).values()]:
+            out += [f"[{lab}] '{a}' → {b}" for a, b, _ in 찾기(t)]
+    return out
+
+
 def main(id_):
     kf, ef = KEYS / f"{id_}_채점키.json", EXPS / f"{id_}_해설.json"
     key = json.loads(kf.read_text(encoding="utf-8"))
@@ -60,6 +74,9 @@ def main(id_):
     if errs:
         print(f"{id_}: 점검 {len(errs)}건 — 채점키 그대로\n  " + "\n  ".join(errs))
         return False
+    odd = terms(exp)
+    if odd:
+        print(f"{id_}: 용어 {len(odd)}건 — 용어집대로 고친다\n  " + "\n  ".join(odd[:30]))
     for it in key["items"]:
         e = exp[it["label"]]
         it["exp"] = e["exp"].strip()

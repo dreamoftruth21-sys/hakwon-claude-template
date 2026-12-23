@@ -132,7 +132,19 @@ function loadKey_(id, fresh) {
   return JSON.parse(s);
 }
 
-function sortSymbols_(s) { return String(s || '').replace(/[^ⓐ-ⓩ]/g, '').split('').sort().join(''); }
+// 학생이 누른 기호 중 그 문항의 버튼(it.symbols)에 있는 글자만 남긴다.
+// 전에는 허용 글자를 정규식으로 적어 두어, 목록 밖 기호를 쓴 시험마다 답이 지워져 빈칸으로 채점됐다
+// (2026-11-02 알파벳 · 2026-11-04 ①②). 이제 문항의 버튼 목록을 그대로 쓴다.
+function sortSymbols_(s, it) {
+  const allow = it && it.symbols ? String(it.symbols) : 'ⓐⓑⓒⓓⓔⓕⓖⓗⓘⓙⓚⓛⓜⓝⓞⓟⓠⓡⓢⓣⓤⓥⓦⓧⓨⓩABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  return Array.from(String(s || '')).filter(function (c) { return allow.indexOf(c) >= 0; }).sort().join('');
+}
+
+// 위 버그로 빈칸 채점된 제출 — 이 시각 전 제출은 없던 것으로 보고 다시 내게 한다 (첫 기록은 시트에 그대로 남는다)
+const VOID_BEFORE = {
+  // '<시험ID>': 'YYYY-MM-DD HH:MM:SS',   ← 고친 코드를 배포한 시각
+};
+function voided_(id, when) { const t = VOID_BEFORE[id]; return !!t && stamp_(when) < t; }
 
 /** 학생 제출 → 채점 → 시트 기록 → 결과 반환 */
 function submit(id, name, answers, guess) {
@@ -150,7 +162,7 @@ function submit(id, name, answers, guess) {
     const m = mode_(it);
     let a, ok = null, got = 0;
     if (m === 'choice') { a = Number(answers[i]) || 0; ok = okChoice_(it, a); }
-    else if (m === 'symbol') { a = sortSymbols_(answers[i]); ok = a === it.ans; }
+    else if (m === 'symbol') { a = sortSymbols_(answers[i], it); ok = a === it.ans; }
     else if (m === 'auto') {
       const g = gradeAuto_(it, answers[i]);
       if (g) { a = g.a; ok = g.full; got = g.got; }
@@ -180,7 +192,8 @@ function submit(id, name, answers, guess) {
     const past = isTest ? null : pastResult_(ss, key, id, name);
     if (past) return past;
     // TEST 는 다시 낼 때마다 시도 번호를 올린다 (최종 점수 수식이 시도로 줄을 가른다)
-    const attempt = !isTest || sub.getLastRow() < 2 ? 1 : sub.getRange(2, 2, sub.getLastRow() - 1, 2).getValues()
+    // 무효 처리한 제출이 있는 시험(VOID_BEFORE)도 시도 번호를 올린다 — 첫 기록과 줄이 섞이지 않게
+    const attempt = !(isTest || VOID_BEFORE[id]) || sub.getLastRow() < 2 ? 1 : sub.getRange(2, 2, sub.getLastRow() - 1, 2).getValues()
       .filter(function (r) { return r[0] === id && r[1] === name; }).length + 1;
     const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss');
 
@@ -338,7 +351,33 @@ function status(id, name) {
   if (archived_(ss, id)) return { closed: true };
   if (name === TEST_NAME) return { already: false };
   if (key.survey) return surveyDone_(ss, id, name) || { already: false };
-  return pastResult_(ss, key, id, name) || { already: false };
+  const past = pastResult_(ss, key, id, name);
+  if (past) return past;
+  const pre = voidedPrefill_(ss, key, id, name);
+  return pre ? { already: false, prefill: pre } : { already: false };
+}
+
+/** 무효 처리한 제출(VOID_BEFORE)의 답을 다시 채워 준다 — 빈칸으로 버려진 문항만 새로 고르면 되게 (2026-11-04 강사) */
+function voidedPrefill_(ss, key, id, name) {
+  if (!VOID_BEFORE[id]) return null;
+  const itm = ss.getSheetByName(SHEET_ITEMS);
+  if (!itm || itm.getLastRow() < 2) return null;
+  const rows = itm.getRange(2, 1, itm.getLastRow() - 1, HEAD_ITEMS.length).getValues()
+    .filter(function (r) { return r[1] === id && r[2] === name && voided_(id, r[0]); });
+  if (!rows.length) return null;
+  const last = Math.max.apply(null, rows.map(function (r) { return Number(r[3]) || 1; }));
+  const byLabel = {};
+  rows.filter(function (r) { return (Number(r[3]) || 1) === last; }).forEach(function (r) { byLabel[String(r[4])] = r; });
+  const blanks = [];
+  const ans = key.items.map(function (it) {
+    const r = byLabel[label_(it)], v = r ? r[7] : '', m = mode_(it);
+    if (m === 'choice') return Number(v) || 0;
+    if (m === 'symbol') { const s = sortSymbols_(v, it); if (!s) blanks.push(label_(it)); return s; }
+    if (m === 'auto') return it.parts.length === 1 ? [String(v || '')] : it.parts.map(function () { return ''; });
+    return String(v || '');
+  });
+  const guess = key.items.map(function (it) { const r = byLabel[label_(it)]; return !!(r && r[12]); });
+  return { ans: ans, guess: guess, blanks: blanks };
 }
 
 /**
@@ -406,7 +445,7 @@ function pastResult_(ss, key, id, name) {
   const sub = ss.getSheetByName(SHEET_SUBMIT);
   if (!sub || sub.getLastRow() < 2) return null;
   const subs = sub.getRange(2, 1, sub.getLastRow() - 1, HEAD_SUBMIT.length).getValues()
-    .filter(function (r) { return r[1] === id && r[2] === name; });
+    .filter(function (r) { return r[1] === id && r[2] === name && !voided_(id, r[0]); });
   if (!subs.length) return null;
   const firstSub = subs.reduce(function (a, b) { return Number(b[3]) < Number(a[3]) ? b : a; });
   const attempt = Number(firstSub[3]);
@@ -607,7 +646,7 @@ function 재채점(id) {
       if (!it) return;
       const m = mode_(it);
       if (m !== 'choice' && m !== 'symbol') return;
-      const ok = m === 'choice' ? okChoice_(it, Number(r[7]) || 0) : sortSymbols_(r[7]) === it.ans;
+      const ok = m === 'choice' ? okChoice_(it, Number(r[7]) || 0) : sortSymbols_(r[7], it) === it.ans;
       const got = ok ? it.pt : 0;
       const next = [ansText_(it), ok ? 'O' : 'X', it.pt, got];
       if (String(r[8]) !== String(next[0]) || r[9] !== next[1] || Number(r[11]) !== got) {

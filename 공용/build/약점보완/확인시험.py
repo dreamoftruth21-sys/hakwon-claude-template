@@ -56,8 +56,9 @@ def make(label, ids, outdir, name, title, banks=None):
     PS, QS = {}, []
     for n, i in enumerate(ids, 1):
         it = IT[i]; key = "S%d" % n
-        PS[key] = dict(it["passage"])
-        q = dict(it["q"]); q["n"] = n; q["pt"] = CFG["pt"][it["type"]]; q["box_ref"] = key; q["passage"] = None
+        q = dict(it["q"]); q["n"] = n; q["pt"] = CFG["pt"][it["type"]]; q["passage"] = None
+        if it.get("passage"):                   # 지문 없는 단문 문항(선택지가 문장)은 passage 를 None 으로 둔다 (2026-11-07)
+            PS[key] = dict(it["passage"]); q["box_ref"] = key
         QS.append(q)
     src = json.load(open(P(CFG["sources_from"]), encoding="utf-8"))
     pts = [q["pt"] for q in QS]
@@ -66,7 +67,7 @@ def make(label, ids, outdir, name, title, banks=None):
          "footer": CFG["footer"] + " · " + label,
          "target": targets(QS), "sol_numbers": "forbid",
          "passages": PS, "questions": QS,
-         "sources": src["sources"], "range_block": src.get("range_block", []),
+         "sources": src.get("sources", {}), "range_block": src.get("range_block", []),   # 원문 대조 없는 반은 빈 사전
          "profile_override": {"questions": len(QS), "total": round(sum(pts), 6), "points": {},
                               "why": "학생별 약점 확인 시험 — 약점 유형만 뽑아 문항 수·배점표를 학생마다 달리한다"}}
     os.makedirs(outdir, exist_ok=True)
@@ -101,7 +102,7 @@ def dup():
     for n, p in CFG["rounds"].items(): old += grab("%s회" % n, json.load(open(P(p), encoding="utf-8")))
     new = []
     for i, it in items().items():
-        new += grab(i, {"passages": {"x": it["passage"]}, "questions": [it["q"]]})
+        new += grab(i, {"passages": {"x": it["passage"]} if it.get("passage") else {}, "questions": [it["q"]]})
     hits = 0
     for a in new:
         for b in old:

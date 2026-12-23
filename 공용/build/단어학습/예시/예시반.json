@@ -1,0 +1,28 @@
+{
+ "title": "예시반 · 단어 학습 시험용",
+ "per": 0,
+ "bundles": false,
+ "students": ["학생1", "학생2"],
+ "sets": [
+  {"id": "d1", "name": "예시 단어장 DAY 1", "card": "예시 단어장", "short": "DAY 1", "kind": "세트", "items": [
+   {"w": "increase", "m": "늘다, 늘리다", "syn": ["rise", "grow"], "ant": ["decrease"]},
+   {"w": "ancient", "m": "고대의, 아주 오래된", "syn": ["old"], "ant": ["modern"]},
+   {"w": "brave", "m": "용감한", "syn": ["bold", "courageous"], "ant": ["cowardly"]},
+   {"w": "accept", "m": "받아들이다", "syn": ["receive"], "ant": ["reject", "refuse"]},
+   {"w": "allow", "m": "허락하다", "syn": ["permit"], "ant": ["forbid"]},
+   {"w": "rapid", "m": "빠른", "syn": ["quick", "fast"], "ant": ["slow"]},
+   {"w": "complex", "m": "복잡한", "syn": ["complicated"], "ant": ["simple"]},
+   {"w": "be likely to-V", "m": "~할 것 같다", "syn": [], "ant": []}
+  ]},
+  {"id": "d2", "name": "예시 단어장 DAY 2", "card": "예시 단어장", "short": "DAY 2", "kind": "세트", "items": [
+   {"w": "expand", "m": "넓히다, 확장하다", "syn": ["enlarge"], "ant": ["shrink"]},
+   {"w": "obvious", "m": "분명한", "syn": ["clear", "evident"], "ant": []},
+   {"w": "scarce", "m": "드문, 부족한", "syn": ["rare"], "ant": ["plentiful"]},
+   {"w": "temporary", "m": "일시적인", "syn": [], "ant": ["permanent"]},
+   {"w": "vital", "m": "매우 중요한", "syn": ["essential"], "ant": []},
+   {"w": "decline", "m": "줄어들다; 거절하다", "syn": ["decrease"], "ant": ["increase"]},
+   {"w": "brave", "m": "용감한", "syn": ["fearless"], "ant": []}
+  ]},
+  {"id": "all", "name": "예시 단어장 전체", "card": "예시 단어장", "short": "전체", "kind": "전체", "merge": ["d1", "d2"]}
+ ]
+}

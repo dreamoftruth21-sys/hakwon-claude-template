@@ -71,6 +71,10 @@ table.v td.s{font-size:7.6pt;color:#8a94a6}
 table.grid{border-collapse:collapse;margin:1mm 0 4mm;width:100%;table-layout:fixed}table.grid td{border:.7pt solid #9aa7bd;text-align:center;padding:1.6mm .5mm;font-size:12pt}
 table.grid .qn{display:block;font-size:7.6pt;color:#6b7486;margin-bottom:.4mm}table.grid b{color:#c4561f}
 .solh{font-size:9.6pt;font-weight:800;color:#233a5e;border-bottom:.8pt solid #233a5e;margin:0 0 2mm;padding-bottom:.6mm}
+table.tf{width:100%;border-collapse:collapse;margin:.6mm 0 0;break-inside:avoid}
+table.tf td{border-bottom:.5pt solid #d3dae5;padding:1.2mm 1mm;vertical-align:top}
+table.tf td.k{width:7mm;font-weight:700;color:#233a5e}table.tf td.s{font-family:"Times New Roman","Malgun Gothic",serif;font-size:10.4pt}
+table.tf td.m{width:16mm;text-align:center;white-space:nowrap;font-weight:700;letter-spacing:2.4mm;color:#4a5465}
 """
 
 
@@ -165,6 +169,10 @@ def prob_html(p, n):
         return h + "</div>", n
     if k == "vocab":
         return f"<div class='prob' style='break-inside:auto'>{vocab_table(p)}</div>", n
+    if k == "tf":                                        # 내용일치 T/F — 지문 하나 + 진술 (1)~(5) 마다 T F (11/5)
+        rows = "".join(f"<tr><td class='k'>({i})</td><td class='s'>{mk(it['s'])}</td><td class='m'>T F</td></tr>" for i, it in enumerate(p["items"], 1))
+        return (f"<div class='prob'><div class='qp'><div class='q'><span class='n'>{n}.</span>{mk(p.get('head', '다음 글의 내용과 일치하면 T, 일치하지 않으면 F에 ○표 하시오.'))}</div>"   # 지문과 진술을 한 쪽에 (갈리면 앞뒷면으로 넘겨 봐야 한다)
+                f"<div class='psg'>{para(p['passage'])}</div></div><table class='tf'>{rows}</table></div>"), n + 1
     cls = "prob sel" if k == "select" else "prob"
     h = f"<div class='{cls}'>"
     qh = f"<div class='q'><span class='n'>{n}.</span>{mk(p.get('q',''))}</div>"
@@ -190,6 +198,9 @@ def ans_html(p, n):
         return h, n
     if k == "vocab":
         return "", n
+    if k == "tf":
+        rows = "".join(f"<tr><td>({i})</td><td class='{'o' if it['ans'] == 'T' else 'x'}'>{it['ans']}</td><td>{mk(it.get('why', ''))}</td></tr>" for i, it in enumerate(p["items"], 1))
+        return f"<div class='a'><span class='an'>{n}.</span><span style='color:#8a94a6'>({html.escape(p.get('src', ''))})</span><table>{rows}</table></div>", n + 1
     h = f"<div class='a'><span class='an'>{n}.</span>"
     if k == "mcq" or (k == "judge" and p.get("choices")):
         h += f"<b>{CIR[p['answer'] - 1]}</b> "

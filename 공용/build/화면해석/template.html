@@ -1,0 +1,270 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>%TITLE%</title><style>
+:root{--ac:#4b2a7b;--ac2:#efe9f7;--tx:#1d1d2b;--mu:#777;--ko:#0d5c3f;--s:#1f5fbf;--v:#c62828;--o:#2e7d32;--c:#e07b00;--e:#7b3fb0}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#2b2b33;font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:var(--tx);overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform-origin:center}
+.slide{position:absolute;inset:0;background:#fff;display:none;flex-direction:column;padding:30px 56px 18px}
+.slide.on{display:flex}
+.hd{font-size:20px;font-weight:700;color:var(--ac);border-bottom:3px solid var(--ac);padding-bottom:6px;min-height:36px}
+.bd{flex:1;display:flex;flex-direction:column;padding-top:14px;overflow:hidden}
+.ft{display:flex;justify-content:space-between;font-size:15px;color:var(--mu);border-top:1px solid #ddd;padding-top:6px}
+.cv{position:absolute;inset:0;width:1600px;height:900px;pointer-events:none;z-index:5}
+body.draw .slide.on .cv{pointer-events:auto;cursor:crosshair}
+body.t-off #stage,body.t-pen #stage,body.t-hl #stage,body.t-pen .slide.on .cv,body.t-hl .slide.on .cv{cursor:none}
+body.t-text .slide.on .cv{cursor:text}body.t-pan .slide.on .cv{cursor:grab}
+.tx{position:absolute;z-index:6;margin:0;padding:0;border:none;outline:2px dashed currentColor;outline-offset:4px;background:rgba(255,255,255,.75);resize:none;overflow:hidden;white-space:pre;field-sizing:content;min-width:40px}
+/* 문장 */
+.ctx{font-size:19px;line-height:1.45;color:#888;background:#f5f5f7;border-left:5px solid #bbb;padding:6px 14px;margin-bottom:4px}
+.ctx-l{font-size:14px;font-weight:700;color:#fff;background:#999;border-radius:4px;padding:1px 7px;margin-right:8px}
+.en{position:relative;font-family:"Segoe UI","Malgun Gothic",sans-serif;font-weight:600;font-size:35px;line-height:4.35;margin-top:-6px}
+.sl{color:#ff6d00;font-weight:900;font-size:1.3em;line-height:0;margin:0 4px;vertical-align:-.04em}
+.k{background:#ffe58a;border-radius:4px;padding:0 3px}
+.j{border:2px solid var(--ac);border-radius:5px;padding:0 3px;font-weight:700;color:var(--ac)}
+/* 문장 성분 — 아래. 라벨 · 위 줄 크기는 em — 긴 문장도 나누지 않고 한 화면에 담느라 글씨가 줄면 라벨도 같이 준다 (2026-11-26) */
+.g{position:relative;border-bottom:3.5px solid;padding-bottom:calc(3px + var(--lv,0)*.27em)}
+.glab{position:absolute;transform:translateX(-50%);font:800 .97em/1 "Segoe UI","Malgun Gothic",sans-serif;white-space:nowrap;pointer-events:none}
+.glab .pre{font:700 .53em/1 "Malgun Gothic",sans-serif;margin-right:1px}
+.glab small{display:block;font:700 .5em/1.1 "Malgun Gothic",sans-serif;margin-top:3px;text-align:center}
+.glab.ls{color:var(--s)}.glab.lv{color:var(--v)}.glab.lo{color:var(--o)}.glab.lc{color:var(--c)}
+/* 라벨 안에 라벨 ([O:<<명사절| … >>]) — 바깥 밑줄은 안쪽 밑줄보다 한 칸 아래(--lv, 겹치면 알아보기 어렵다 — 2026-12-16 강사). 라벨은 모두 가장 아래 밑줄 밑, 바깥 라벨은 절의 첫 단어 밑. 앞 네모는 쓰지 않는다 (2026-12-10 강사: 헷갈린다) */
+.ls{border-bottom-color:var(--s)}.ls::after,.ls::before{color:var(--s)}
+.lv{border-bottom-color:var(--v)}.lv::after,.lv::before{color:var(--v)}
+.lo{border-bottom-color:var(--o)}.lo::after,.lo::before{color:var(--o)}
+.lc{border-bottom-color:var(--c)}.lc::after,.lc::before{color:var(--c)}
+/* 뜻 · 구문 · 지시 — 위 */
+.gl,.tg,.eq,.ob{position:relative}
+.gl{font-weight:700;color:#0b3d91}
+.gl::before{content:"‘" attr(data-g) "’";position:absolute;left:50%;transform:translateX(-50%);top:calc(-1.55em - 2px);font:600 .486em/1 "Malgun Gothic",sans-serif;color:#c62828;white-space:nowrap;margin-left:var(--dx,0px)}
+.tg{border-bottom:2.5px dashed var(--e);padding-bottom:3px}
+.tg::before,.ob[data-t]::before{content:attr(data-t);position:absolute;left:0;top:calc(-1.55em - 2px);font:600 .486em/1 "Malgun Gothic",sans-serif;color:#1e5fd6;white-space:nowrap;margin-left:var(--dx,0px)}
+.tr::before{color:#d32f2f}
+.eq{border:2px dashed #1e5fd6;border-radius:5px;padding:0 3px}
+.eq::before{content:attr(data-e);position:absolute;left:0;top:calc(-1.55em - 2px);font:600 .486em/1 "Segoe UI","Malgun Gothic",sans-serif;color:#1e5fd6;white-space:nowrap;margin-left:var(--dx,0px)}
+.cb{font-weight:700;margin:0 1px}.c0{color:#7b3fb0}.c1{color:#d81b60}.c2{color:#6d4c41}
+.p{font-weight:800;margin:0 1px}.d0{color:#e0a800}.d1{color:#00897b}.d2{color:#1e88e5}
+.mk{color:#1e5fd6;font-weight:700;font-size:.8em;margin-right:1px;vertical-align:.15em}
+.ko{font-size:23px;line-height:1.5;color:var(--ko);font-weight:700;border-top:2px dashed #d6cbe8;padding-top:8px;margin-top:30px}
+body.hideko .s-sent .ko{color:transparent;background:repeating-linear-gradient(45deg,#f1f1f4 0 10px,#e8e8ee 10px 20px);border-radius:6px}
+.pts{margin:8px 0 0;padding-left:24px;font-size:19px;line-height:1.5;color:#333}.pts b{color:var(--ac)}
+.badge{margin-left:12px;font-size:15px;color:#fff;background:#d32f2f;border-radius:12px;padding:2px 10px;vertical-align:2px}
+/* 표지 · 흐름 · 전체 */
+.cover{margin:auto 0}.cv1{font-size:24px;color:var(--mu)}.cv2{font-size:62px;font-weight:800;color:var(--ac);line-height:1.25;margin:16px 0 18px}
+.cv4{font-size:22px;color:#555}.cv3{margin-top:40px;font-size:18px;color:#999}
+.flow{display:flex;flex-direction:column}
+.fl{border:3px solid var(--ac);border-radius:12px;padding:10px 20px}
+.fl-h{font-size:20px;font-weight:800;color:var(--ac)}.fl-n{font-size:16px;color:#999;margin-left:10px;font-weight:400}
+.fl-t{font-size:25px;line-height:1.45;margin-top:2px}.fl-t b{color:var(--ac)}
+.ar{text-align:center;font-size:26px;color:var(--ac);line-height:1.15}
+.topic{margin-top:14px;font-size:24px;background:var(--ac2);border-radius:10px;padding:10px 18px}.topic b{color:var(--ac);margin-right:10px}
+.whole{font-family:"Segoe UI","Malgun Gothic",sans-serif;font-size:27px;line-height:1.95}
+.wz{width:fit-content;font:700 16px/1 "Malgun Gothic",sans-serif;color:#fff;background:#8a8a96;border-radius:4px;padding:4px 9px;margin:10px 0 4px}
+.wz:first-child{margin-top:0}
+.wn{display:inline-block;font:700 16px/1 sans-serif;color:#fff;background:var(--ac);border-radius:4px;padding:4px 6px;vertical-align:4px;cursor:pointer}
+/* 도구줄 · 레이저 · 우클릭 메뉴 */
+#bar{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.92);border-radius:10px;padding:6px 8px;box-shadow:0 2px 10px rgba(0,0,0,.3);z-index:20;opacity:.4;transition:opacity .2s;cursor:default}
+#bar:hover,body.draw #bar{opacity:1}
+#bar button{white-space:nowrap;font:600 15px "Malgun Gothic",sans-serif;border:2px solid transparent;border-radius:7px;background:#f2f2f5;padding:5px 10px;cursor:pointer}
+#bar button.on{border-color:#333;background:#fff}
+#bar .sw{width:30px;padding:0}
+#bar .hint{font:13px "Malgun Gothic",sans-serif;color:#888;white-space:nowrap;padding:0 4px}
+#laser{position:fixed;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;pointer-events:none;z-index:40;display:none;
+ background:radial-gradient(circle,#fff 0 16%,#ff2a2a 36%,rgba(255,0,0,.5) 56%,rgba(255,0,0,0) 72%);box-shadow:0 0 16px 6px rgba(255,30,30,.42)}
+#rad{position:fixed;inset:0;z-index:30;display:none;cursor:default}#rad.on{display:block}
+#radsvg{position:absolute;filter:drop-shadow(0 4px 14px rgba(0,0,0,.35));font-family:"Malgun Gothic","Segoe UI Emoji",sans-serif;user-select:none}
+#radsvg .it{cursor:pointer}#radsvg .it:hover .bg{fill:#dfe8ff}#radsvg .it:hover .bgd{fill:rgba(255,255,255,.16)}
+</style></head><body>
+<div id="stage">%BODY%</div>
+<div id="laser"></div>
+<div id="rad"><svg id="radsvg" width="440" height="440" viewBox="0 0 440 440"></svg></div>
+<div id="bar">
+<button onclick="prev()">◀</button><button onclick="next()">▶</button>
+<button data-t="off" title="Esc · 레이저 포인터">이동</button>
+<button data-t="pen" data-c="#e53935" class="sw" style="color:#e53935" title="1">●</button>
+<button data-t="pen" data-c="#1e40ff" class="sw" style="color:#1e40ff" title="2">●</button>
+<button data-t="pen" data-c="#111111" class="sw" style="color:#111111" title="3">●</button>
+<button data-t="hl" data-c="#ffeb00" title="4">형광펜</button>
+<button data-t="text" title="T">글자</button>
+<button data-t="sel" title="S">선택</button>
+<button data-t="er" title="E">지우개</button>
+<button onclick="undo()" title="Ctrl+Z">되돌리기</button>
+<button onclick="clearSlide()" title="X">이 쪽 지우기</button>
+<button onclick="toggleKo()" title="H">해석 가리기</button>
+<span class="hint">우클릭 메뉴</span>
+</div>
+<script>
+const S=[...document.querySelectorAll('.slide')],stage=document.getElementById('stage');
+let i=0,base=1,zoom=1,px=0,py=0,sc=1;
+let tool='off',color='#e53935',hlc='#ffeb00',size=2,cur=null,sel=[],band=null,drag=null,pan=null,before=null,edit=null;
+const U={},RD={};
+const WS={1:2,2:4,3:6,5:9,10:15,15:22,20:30},TS={1:22,2:28,3:34,5:40,10:48,15:58,20:70};
+const KEY='hw:'+document.title;let ink={};try{ink=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(ink))}catch(e){}}
+function fit(){base=Math.min(innerWidth/1600,innerHeight/900);sc=base*zoom;stage.style.transform=`translate(-50%,-50%) translate(${px}px,${py}px) scale(${sc})`}
+function resetView(){zoom=1;px=py=0;fit()}
+// 위 줄(뜻 · 〈절 이름〉 · =지시어)도 같은 줄끼리 겹치면 오른쪽으로, 오른쪽 끝을 넘으면 왼쪽으로 민다 (2026-11-25)
+function uplabels(en){const E=[...en.querySelectorAll('.tg,.ob[data-t],.gl,.eq')];E.forEach(e=>e.style.removeProperty('--dx'));
+ const b=en.getBoundingClientRect(),M=document.createElement('canvas').getContext('2d'),L=[];
+ E.forEach(e=>{const cs=getComputedStyle(e,'::before');let t=cs.content;if(!t||t==='none'||t==='normal')return;t=t.replace(/^"|"$/g,'');
+  const r=e.getClientRects()[0];if(!r)return;const es=getComputedStyle(e);M.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;const w=M.measureText(t).width*sc;
+  const l0=e.classList.contains('gl')?r.left+r.width/2-w/2:r.left+parseFloat(es.borderLeftWidth)*sc;L.push({e,l0,l:l0,w,t:Math.round(r.top)})});
+ const rows={};L.forEach(x=>{const k=Object.keys(rows).find(k=>Math.abs(k-x.t)<8*sc)||x.t;(rows[k]=rows[k]||[]).push(x)});
+ Object.values(rows).forEach(r=>{r.sort((a,c)=>a.l0-c.l0);let right=-1e9;r.forEach(x=>{if(x.l<right+6*sc)x.l=right+6*sc;right=x.l+x.w});
+  let lim=b.right;for(let j=r.length-1;j>=0;j--){const x=r[j];if(x.l+x.w>lim)x.l=lim-x.w;lim=x.l-6*sc}
+  r.forEach(x=>{if(Math.abs(x.l-x.l0)>.5)x.e.style.setProperty('--dx',((x.l-x.l0)/sc)+'px')})})}
+// 밑줄 층: 안에 든 밑줄이 있으면 그만큼 아래로 (--lv). 라벨은 가장 바깥 밑줄 밑에 단다
+function lvl(g){let m=0;g.querySelectorAll('.g').forEach(c=>{if(c.parentElement.closest('.g')===g)m=Math.max(m,lvl(c)+1)});return m}
+function labels(s){const en=s.querySelector('.en');if(!en)return;en.querySelectorAll('.glab').forEach(x=>x.remove());const b=en.getBoundingClientRect();
+ en.querySelectorAll('.g').forEach(g=>g.style.setProperty('--lv',lvl(g)));uplabels(en);const gap=parseFloat(getComputedStyle(en).fontSize)*.27;
+ en.querySelectorAll('.g').forEach(g=>{const nest=!!g.querySelector('.g');const r=g.getClientRects()[0];if(!r)return;let top=g;while(top.parentElement.closest('.g'))top=top.parentElement.closest('.g');const drop=(+top.style.getPropertyValue('--lv')-(+g.style.getPropertyValue('--lv')))*gap;const d=document.createElement('span');
+  d.className='glab '+[...g.classList].find(c=>/^l[svoc]$/.test(c));if(g.dataset.p){const q=document.createElement('span');q.className='pre';q.textContent=g.dataset.p;d.appendChild(q)}d.appendChild(document.createTextNode(g.dataset.l));if(g.dataset.n){const m=document.createElement('small');m.textContent=g.dataset.n;d.appendChild(m)}
+  d.style.left=((r.left+r.right)/2-b.left)/sc+'px';d.style.top=((r.bottom-b.top)/sc+drop+4)+'px';d.dataset.ln=r.top;en.appendChild(d);if(nest)d.style.left=((r.left-b.left)/sc+d.offsetWidth/2)+'px'});
+ // 한 줄의 라벨은 같은 높이 — 가장 아래 밑줄에 맞춘다
+ const G={};en.querySelectorAll('.glab').forEach(d=>{const k=Object.keys(G).find(k=>Math.abs(k-d.dataset.ln)<10*sc)||d.dataset.ln;(G[k]=G[k]||[]).push(d)});
+ Object.values(G).forEach(r=>{const t=Math.max(...r.map(d=>parseFloat(d.style.top)));r.forEach(d=>d.style.top=t+'px')});
+ // 같은 줄 라벨끼리 겹치거나 왼쪽 끝을 넘으면 오른쪽으로 민다
+ const L=[...en.querySelectorAll('.glab')].map(d=>({d,c:parseFloat(d.style.left),t:parseFloat(d.style.top),w:d.offsetWidth}));
+ L.sort((a,b)=>a.t-b.t||a.c-b.c);let row=null,right=-1e9;
+ for(const x of L){if(row===null||Math.abs(x.t-row)>8){row=x.t;right=-8}
+  let l=x.c-x.w/2;if(l<right+8){l=right+8;x.c=l+x.w/2;x.d.style.left=x.c+'px'}right=l+x.w}
+ // 오른쪽 끝을 넘으면 그 줄을 왼쪽으로 당긴다
+ const W=en.clientWidth,rows={};L.forEach(x=>{const k=Math.round(x.t);(rows[k]=rows[k]||[]).push(x)});
+ Object.values(rows).forEach(r=>{let lim=W;for(let j=r.length-1;j>=0;j--){const x=r[j];if(x.c+x.w/2>lim){x.c=lim-x.w/2;x.d.style.left=x.c+'px'}lim=x.c-x.w/2-8}})}
+function autofit(s){const en=s.querySelector('.en'),bd=s.querySelector('.bd'),wh=s.querySelector('.whole');
+ if(wh){let f=27;wh.style.fontSize=f+'px';while(bd.scrollHeight>bd.clientHeight+1&&f>14){f--;wh.style.fontSize=f+'px'}}
+ if(!en)return;let f=35;en.style.fontSize=f+'px';while(bd.scrollHeight>bd.clientHeight+1&&f>14){f--;en.style.fontSize=f+'px'}labels(s)}
+function show(n){endEdit();sel=[];S[i].classList.remove('on');i=Math.max(0,Math.min(S.length-1,n));S[i].classList.add('on');autofit(S[i]);redraw();try{history.replaceState(null,'','#'+(i+1))}catch(e){}}
+function next(){show(i+1)}function prev(){show(i-1)}
+function toggleKo(){document.body.classList.toggle('hideko')}
+
+// 판서 — 선 {c,w,p} · 글자 {t:'x',x,y,s,c,txt}
+const M=document.createElement('canvas').getContext('2d');
+function font(s){return `700 ${s}px "Malgun Gothic","맑은 고딕",sans-serif`}
+function rgba(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+function strokes(){return ink[i]||(ink[i]=[])}
+function box(s){if(s.t==='x'){M.font=font(s.s);const L=s.txt.split('\n');return[s.x,s.y,s.x+Math.max(...L.map(l=>M.measureText(l).width)),s.y+L.length*s.s*1.25]}
+ let a=1e9,b=1e9,c=-1e9,d=-1e9;s.p.forEach(q=>{a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1])});const h=s.w/2;return[a-h,b-h,c+h,d+h]}
+function paint(g,s){if(s.t==='x'){g.font=font(s.s);g.fillStyle=s.c;g.textBaseline='top';s.txt.split('\n').forEach((l,k)=>g.fillText(l,s.x,s.y+s.s*(k*1.25+.125)));return}
+ g.strokeStyle=s.c;g.lineWidth=s.w;g.lineCap='round';g.lineJoin='round';g.beginPath();s.p.forEach((p,k)=>k?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));if(s.p.length==1)g.lineTo(s.p[0][0]+.1,s.p[0][1]);g.stroke()}
+function selBox(){const a=strokes(),B=sel.map(k=>box(a[k]));return[Math.min(...B.map(b=>b[0])),Math.min(...B.map(b=>b[1])),Math.max(...B.map(b=>b[2])),Math.max(...B.map(b=>b[3]))]}
+function redraw(){const g=S[i].querySelector('.cv').getContext('2d');g.clearRect(0,0,1600,900);
+ (ink[i]||[]).forEach((s,k)=>{if(!(edit&&edit.k===k))paint(g,s)});
+ g.save();g.setLineDash([8,6]);g.lineWidth=2;g.strokeStyle='#1e5fd6';
+ if(sel.length){const b=selBox();g.strokeRect(b[0]-6,b[1]-6,b[2]-b[0]+12,b[3]-b[1]+12)}
+ if(band)g.strokeRect(band[0],band[1],band[2]-band[0],band[3]-band[1]);g.restore()}
+function hit(s,p,r){if(s.t==='x'){const b=box(s);return p[0]>b[0]-r&&p[0]<b[2]+r&&p[1]>b[1]-r&&p[1]<b[3]+r}return s.p.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<r+s.w/2)}
+function move(s,dx,dy){if(s.t==='x'){s.x+=dx;s.y+=dy}else s.p.forEach(q=>{q[0]+=dx;q[1]+=dy})}
+function pt(e){const r=S[i].querySelector('.cv').getBoundingClientRect();return[(e.clientX-r.left)/sc,(e.clientY-r.top)/sc]}
+// 되돌리기 · 다시 실행 — 바꾸기 전 모습을 쌓는다
+function begin(){before=JSON.stringify(strokes())}
+function commit(){if(before===null)return;if(JSON.stringify(strokes())!==before){(U[i]=U[i]||[]).push(before);RD[i]=[];save()}before=null}
+function undo(){endEdit();const u=U[i];if(!u||!u.length)return;(RD[i]=RD[i]||[]).push(JSON.stringify(strokes()));ink[i]=JSON.parse(u.pop());sel=[];redraw();save()}
+function redo(){endEdit();const r=RD[i];if(!r||!r.length)return;(U[i]=U[i]||[]).push(JSON.stringify(strokes()));ink[i]=JSON.parse(r.pop());sel=[];redraw();save()}
+function clearSlide(){endEdit();begin();ink[i]=[];sel=[];commit();redraw()}
+function erase(p){const a=strokes();for(let k=a.length-1;k>=0;k--)if(hit(a[k],p,12)){a.splice(k,1);redraw();return}}
+function delSel(){if(!sel.length)return;begin();const D=new Set(sel);ink[i]=strokes().filter((x,k)=>!D.has(k));sel=[];commit();redraw()}
+function dup(){if(!sel.length)return;begin();const a=strokes(),n=a.length;sel.forEach(k=>{const c=JSON.parse(JSON.stringify(a[k]));move(c,24,24);a.push(c)});sel=sel.map((_,j)=>n+j);commit();redraw()}
+function setTool(t,c){endEdit();if(t!=='sel')sel=[];tool=t;if(c){if(t==='hl')hlc=c;else color=c}
+ const B=document.body.classList;[...B].filter(x=>x.startsWith('t-')).forEach(x=>B.remove(x));B.add('t-'+t);B.toggle('draw',t!=='off');
+ document.querySelectorAll('#bar [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t&&(!b.dataset.c||b.dataset.c===(t==='hl'?hlc:color))));redraw()}
+document.querySelectorAll('#bar [data-t]').forEach(b=>b.onclick=()=>setTool(b.dataset.t,b.dataset.c));
+// 글자 — 누른 곳에 입력 칸. Enter 끝 · Shift+Enter 줄바꿈 · 있는 글자를 누르면 고친다
+function openEdit(k,p){const a=strokes(),it=k===null?null:a[k];const sz=it?it.s:TS[size],c=it?it.c:color,x=it?it.x:p[0],y=it?it.y:p[1]-sz*.65;
+ const ta=document.createElement('textarea');ta.className='tx';ta.spellcheck=false;ta.rows=1;ta.value=it?it.txt:'';
+ ta.style.left=x+'px';ta.style.top=y+'px';ta.style.font=font(sz);ta.style.lineHeight='1.25';ta.style.color=c;
+ S[i].appendChild(ta);edit={ta,k,x,y,sz,c};redraw();
+ ta.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'||(e.key==='Enter'&&!e.shiftKey&&!e.isComposing)){e.preventDefault();endEdit()}});
+ ta.addEventListener('blur',()=>endEdit());ta.focus()}
+function endEdit(){if(!edit)return;const{ta,k,x,y,sz,c}=edit;edit=null;const v=ta.value.replace(/\s+$/,'');ta.remove();
+ begin();const a=strokes();if(k!==null){if(v)a[k].txt=v;else a.splice(k,1)}else if(v)a.push({t:'x',x,y,s:sz,c,txt:v});commit();redraw()}
+S.forEach(s=>{const cv=s.querySelector('.cv');
+ cv.addEventListener('mousedown',e=>e.preventDefault());
+ cv.addEventListener('pointerdown',e=>{if(tool==='off'||e.button!==0)return;const p=pt(e);
+  if(tool==='text'){const k=strokes().findIndex(x=>x.t==='x'&&hit(x,p,4));endEdit();openEdit(k>=0?k:null,p);return}
+  cv.setPointerCapture(e.pointerId);
+  if(tool==='pan'){pan=[e.clientX,e.clientY,px,py];return}
+  if(tool==='sel'){if(sel.length){const b=selBox();if(p[0]>b[0]-8&&p[0]<b[2]+8&&p[1]>b[1]-8&&p[1]<b[3]+8){begin();drag=p;return}}sel=[];band=[p[0],p[1],p[0],p[1]];redraw();return}
+  begin();
+  if(tool==='er'){cur='er';erase(p);return}
+  cur={c:tool==='hl'?rgba(hlc,.38):color,w:tool==='hl'?Math.max(26,WS[size]*2.5):WS[size],p:[p]};strokes().push(cur);redraw()});
+ cv.addEventListener('pointermove',e=>{
+  if(pan){px=pan[2]+e.clientX-pan[0];py=pan[3]+e.clientY-pan[1];fit();return}
+  if(!drag&&!band&&!cur)return;const p=pt(e);
+  if(drag){sel.forEach(k=>move(strokes()[k],p[0]-drag[0],p[1]-drag[1]));drag=p;redraw();return}
+  if(band){band[2]=p[0];band[3]=p[1];redraw();return}
+  if(cur==='er'){erase(p);return}cur.p.push(p);redraw()});
+ const end=()=>{if(pan){pan=null;return}
+  if(drag){drag=null;commit();return}
+  if(band){const r=[Math.min(band[0],band[2]),Math.min(band[1],band[3]),Math.max(band[0],band[2]),Math.max(band[1],band[3])];band=null;
+   sel=strokes().map((x,k)=>[box(x),k]).filter(([b])=>b[0]<r[2]&&b[2]>r[0]&&b[1]<r[3]&&b[3]>r[1]).map(([,k])=>k);redraw();return}
+  if(cur){cur=null;commit()}};
+ cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end)});
+// 화면 이동 모드 · Ctrl+휠 — 확대 · 축소 (마우스 자리 기준)
+addEventListener('wheel',e=>{if(tool!=='pan'&&!e.ctrlKey)return;e.preventDefault();
+ const nz=Math.min(4,Math.max(1,zoom*(e.deltaY<0?1.15:1/1.15))),s1=base*nz;
+ const sx=(e.clientX-innerWidth/2-px)/sc,sy=(e.clientY-innerHeight/2-py)/sc;zoom=nz;
+ if(zoom===1){px=py=0}else{px=e.clientX-innerWidth/2-sx*s1;py=e.clientY-innerHeight/2-sy*s1}fit()},{passive:false});
+
+// 우클릭 메뉴
+const rad=document.getElementById('rad'),rs=document.getElementById('radsvg'),C=220;
+// 강사 지정 2026-11-23: 선택 · 화면 이동 · 복사 · 작업 취소 · 다시 실행 · 해석 · 원래 크기 · 굵기 5 이상은 메뉴에서 뺀다 (단축키 · 도구줄은 그대로)
+const IN=[['text',-90,'T','텍스트 추가'],['pen',0,'✏️','펜'],['hl',90,'🖍️','형광펜'],['er',180,'🧽','지우개']],IW=45;
+const SZ=[3,2,1],SZN={1:'얇게',2:'중간',3:'굵게'},COL=['#ffffff','#ffeb00','#22c55e','#ff9800','#e91ee0','#e53935','#1e40ff','#b0b0b0','#111111'];
+const BOT=[['next',88,'▶','다음 쪽'],['prev',108,'◀','이전 쪽']];
+function P(r,a){const t=a*Math.PI/180;return[(C+r*Math.cos(t)).toFixed(1),(C+r*Math.sin(t)).toFixed(1)]}
+function sec(r0,r1,a0,a1){const l=a1-a0>180?1:0;return`M${P(r1,a0)}A${r1},${r1} 0 ${l} 1 ${P(r1,a1)}L${P(r0,a1)}A${r0},${r0} 0 ${l} 0 ${P(r0,a0)}Z`}
+function tx(x,y,s,t,o=''){return`<text x="${x}" y="${y}" font-size="${s}" text-anchor="middle" dominant-baseline="central" ${o}>${t}</text>`}
+function radDraw(){const cc=tool==='hl'?hlc:color;let h=`<defs><radialGradient id="eg" cx=".4" cy=".35"><stop offset="0" stop-color="#666"/><stop offset="1" stop-color="#111"/></radialGradient></defs>`;
+ h+=`<circle cx="${C}" cy="${C}" r="212" fill="#f4f4f6" stroke="#bbb"/><path d="${sec(154,212,196,252)}" fill="#26262b"/>`;
+ // 왼쪽 — 굵기
+ SZ.forEach((v,k)=>{const a=242-k*18,on=v===size,[x,y]=P(170,a);h+=`<g class="it" data-a="w:${v}"><path class="bgd" d="${sec(154,212,a-9,a+9)}" fill="rgba(0,0,0,0)"/>
+  <circle cx="${x}" cy="${y}" r="${(1.5+v*.65).toFixed(1)}" fill="${on?'#ffc107':'#fff'}"/>${tx(...P(197,a),12,SZN[v],`fill="${on?'#ffc107':'#ddd'}" font-weight="700"`)}</g>`});
+ // 오른쪽 — 색
+ COL.forEach((c,k)=>{const a=-58+k*16,[x,y]=P(182,a),on=c===cc;h+=`<g class="it" data-a="c:${c}"><circle class="bg" cx="${x}" cy="${y}" r="21" fill="rgba(0,0,0,0)"/>
+  <circle cx="${x}" cy="${y}" r="17" fill="${c}" stroke="${on?'#000':'#999'}" stroke-width="${on?3:1.2}"/>${on?tx(x,y,18,'✓',`fill="${['#ffffff','#ffeb00','#b0b0b0'].includes(c)?'#000':'#fff'}" font-weight="900"`):''}</g>`});
+ // 아래 — 이전 쪽 · 다음 쪽
+ BOT.forEach(([a,g,ic,lb])=>{h+=`<g class="it" data-a="${a}"><path class="bg" d="${sec(154,212,g-10,g+10)}" fill="rgba(0,0,0,0)"/>${tx(...P(175,g),20,ic)}${tx(...P(199,g),11,lb,'fill="#555"')}</g>`});
+ // 안쪽 — 도구
+ h+=`<circle cx="${C}" cy="${C}" r="150" fill="#fff" stroke="#ccc"/>`;
+ IN.forEach(([a,g,ic,lb])=>{const[x,y]=P(100,g);h+=`<g class="it" data-a="${a}"><path class="bg" d="${sec(48,150,g-IW,g+IW)}" fill="${a===tool?'#e9dff7':'#fafafa'}" stroke="#ddd"/>
+  ${tx(x,+y-11,a==='text'?32:28,ic,a==='text'?'font-family="Georgia,serif" font-weight="700" fill="#4b2a7b"':'fill="#c62828"')}${tx(x,+y+21,15,lb,'fill="#444"')}</g>`});
+ h+=`<g class="it" data-a="esc"><circle cx="${C}" cy="${C}" r="44" fill="url(#eg)" stroke="#aaa" stroke-width="4"/>${tx(C,C,19,'ESC','fill="#fff" font-weight="700" font-family="Segoe UI,sans-serif"')}</g>`;
+ rs.innerHTML=h}
+function openRad(x,y){radDraw();rs.style.left=Math.max(0,Math.min(innerWidth-440,x-C))+'px';rs.style.top=Math.max(0,Math.min(innerHeight-440,y-C))+'px';rad.classList.add('on');las.style.display='none'}
+function closeRad(){rad.classList.remove('on')}
+function act(a){const[k,v]=a.split(/:(.*)/);
+ if(k==='esc')setTool('off');
+ else if(['pen','hl','er','text','sel','pan'].includes(k))setTool(k);
+ else if(k==='undo')undo();else if(k==='redo')redo();
+ else if(k==='copy'){if(sel.length)dup();else setTool('sel')}
+ else if(k==='w'){size=+v;setTool(['pen','hl','text'].includes(tool)?tool:'pen')}
+ else if(k==='c'){if(tool==='hl')setTool('hl',v);else setTool(tool==='text'?'text':'pen',v)}
+ else if(k==='next')next();else if(k==='prev')prev();else if(k==='ko')toggleKo();else if(k==='zoom')resetView();
+ closeRad()}
+rs.addEventListener('click',e=>{const g=e.target.closest('.it');if(g)act(g.dataset.a)});
+rad.addEventListener('pointerdown',e=>{if(e.target===rad||e.target===rs)closeRad()});
+addEventListener('contextmenu',e=>{e.preventDefault();endEdit();openRad(e.clientX,e.clientY)});
+// 레이저 포인터 — 이동 · 펜 · 형광펜 모드에서 커서 대신 (펜 끝 = 레이저 가운데)
+const las=document.getElementById('laser');
+addEventListener('pointermove',e=>{las.style.transform=`translate(${e.clientX}px,${e.clientY}px)`;
+ las.style.display=['off','pen','hl'].includes(tool)&&!rad.classList.contains('on')&&!e.target.closest('#bar')?'block':'none'});
+document.documentElement.addEventListener('mouseleave',()=>las.style.display='none');
+
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;const k=e.key;
+ if(rad.classList.contains('on')&&k==='Escape'){closeRad();return}
+ if((e.ctrlKey||e.metaKey)&&(k==='z'||k==='Z')){e.preventDefault();e.shiftKey?redo():undo();return}
+ if((e.ctrlKey||e.metaKey)&&(k==='y'||k==='Y')){e.preventDefault();redo();return}
+ if(sel.length&&(k==='Delete'||k==='Backspace')){e.preventDefault();delSel();return}
+ if(['ArrowRight','ArrowDown',' ','PageDown','Enter'].includes(k)){e.preventDefault();next()}
+ else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(k)){e.preventDefault();prev()}
+ else if(k==='Escape')setTool('off');
+ else if(k==='1'||k==='d'||k==='D')setTool('pen','#e53935');else if(k==='2')setTool('pen','#1e40ff');else if(k==='3')setTool('pen','#111111');
+ else if(k==='4')setTool('hl','#ffeb00');else if(k==='e'||k==='E')setTool('er');
+ else if(k==='t'||k==='T')setTool(tool==='text'?'off':'text');else if(k==='s'||k==='S')setTool('sel');
+ else if(k==='h'||k==='H')toggleKo();else if(k==='0')resetView();
+ else if(k==='x'||k==='X')clearSlide();
+ else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+ else if(k==='Home')show(0);else if(k==='End')show(S.length-1)});
+stage.addEventListener('click',e=>{if(tool!=='off'||e.target.closest('.wn'))return;if(e.clientX>innerWidth/3)next();else prev()});
+addEventListener('resize',()=>{fit();autofit(S[i])});addEventListener('load',()=>autofit(S[i]));fit();setTool('off');
+const h0=parseInt(location.hash.slice(1));show(h0>0?h0-1:0);
+</script></body></html>
